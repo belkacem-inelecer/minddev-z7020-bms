@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1160" viewBox="0 0 1640 1160" role="img" aria-labelledby="title desc">
+  <title id="title">Mind-Dev Z7020 BMS system architecture</title>
+  <desc id="desc">MATLAB Online sends simulated battery samples through an HTTPS relay on Windows. A USB UART bridge forwards them to FreeRTOS on Cortex-A9 core zero. A receive task passes validated commands through a queue to a higher-priority protection task, which uses AXI GPIO to exchange samples and decisions with the FPGA. Board replies return through the bridge to the monitor and Simulink. Vivado and Vitis provide the hardware and software build and JTAG flow.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#007d86"/></marker>
+    <marker id="build" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#5351a2"/></marker>
+    <style>
+      text{font-family:system-ui,'Segoe UI',sans-serif;fill:#13233d}
+      .title{font-size:43px;font-weight:750}.subtitle{font-size:23px;fill:#465b75}
+      .section{font-size:25px;font-weight:750}.heading{font-size:21px;font-weight:750}
+      .body{font-size:18px;fill:#344962}.small{font-size:16px;fill:#344962}
+      .pill{font-size:16px;font-weight:700;fill:#005963}.purple{fill:#43408e}
+      .panel{fill:#fff;stroke:#c7d5e3;stroke-width:2}.card{fill:#f4f8fc;stroke:#bfcfe0;stroke-width:2}
+      .wire{fill:none;stroke:#007d86;stroke-width:3;marker-end:url(#arrow)}.both{marker-start:url(#arrow)}
+      .build{fill:none;stroke:#5351a2;stroke-width:3;stroke-dasharray:8 5;marker-end:url(#build)}
+    </style>
+  </defs>
+  <rect width="1640" height="1160" fill="#edf3f8"/>
+  <text x="48" y="67" class="title">Mind-Dev Z7020 BMS system architecture</text>
+  <text x="50" y="105" class="subtitle">Simulated battery signals drive protection on a physical Zynq board.</text>
+
+  <rect x="48" y="145" width="565" height="320" rx="18" class="panel"/>
+  <text x="73" y="182" class="section">MATLAB Online</text>
+  <rect x="72" y="209" width="245" height="202" rx="12" class="card"/>
+  <text x="88" y="242" class="heading">Simulink model</text>
+  <text x="88" y="277" class="body"><tspan x="88">Simulated cell voltage,</tspan><tspan x="88" dy="26">load current and NTC</tspan><tspan x="88" dy="26">voltage. Select live or</tspan><tspan x="88" dy="26">scheduled inputs.</tspan></text>
+  <path d="M318 312H343" class="wire"/>
+  <rect x="345" y="209" width="245" height="202" rx="12" class="card"/>
+  <text x="361" y="242" class="heading">BMS Live Relay block</text>
+  <text x="361" y="277" class="body"><tspan x="361">Samples the held inputs.</tspan><tspan x="361" dy="26">Sends measurements or</tspan><tspan x="361" dy="26">the full test schedule.</tspan><tspan x="361" dy="26">Reads acknowledgment.</tspan></text>
+
+  <path d="M620 312H777" class="wire both"/>
+  <text x="697" y="267" class="pill" text-anchor="middle">HTTPS + JSON</text>
+  <text x="697" y="288" class="small" text-anchor="middle">Cloudflare tunnel</text>
+  <text x="697" y="342" class="small" text-anchor="middle">POST /sample</text>
+  <text x="697" y="364" class="small" text-anchor="middle">GET /ack</text>
+
+  <rect x="784" y="145" width="808" height="320" rx="18" class="panel"/>
+  <text x="810" y="182" class="section">Windows PC</text>
+  <rect x="808" y="209" width="215" height="202" rx="12" class="card"/>
+  <text x="824" y="242" class="heading">Python relay</text>
+  <text x="824" y="277" class="body"><tspan x="824">Authenticates requests.</tspan><tspan x="824" dy="26">Exchanges samples,</tspan><tspan x="824" dy="26">acknowledgments and</tspan><tspan x="824" dy="26">telemetry.</tspan></text>
+  <path d="M1030 300H1063" class="wire both"/>
+  <rect x="1070" y="209" width="232" height="202" rx="12" class="card"/>
+  <text x="1086" y="242" class="heading">UART bridge</text>
+  <text x="1086" y="277" class="body"><tspan x="1086">Translates JSON into</tspan><tspan x="1086" dy="26">serial command frames.</tspan><tspan x="1086" dy="26">Runs scheduled tests</tspan><tspan x="1086" dy="26">locally on the PC.</tspan></text>
+  <path d="M1309 300H1341" class="wire"/>
+  <rect x="1347" y="209" width="221" height="202" rx="12" class="card"/>
+  <text x="1363" y="242" class="heading">BMS Monitor</text>
+  <text x="1363" y="277" class="body"><tspan x="1363">Plots telemetry.</tspan><tspan x="1363" dy="26">Shows state, warnings,</tspan><tspan x="1363" dy="26">faults, and case results.</tspan></text>
+  <path d="M1186 419V501H390V602" class="wire both"/>
+  <rect x="461" y="484" width="502" height="34" rx="17" fill="#d7eff0"/>
+  <text x="712" y="507" class="pill" text-anchor="middle">USB-to-PS-UART · 115200 baud · 8N1 · ASCII frames</text>
+
+  <rect x="48" y="544" width="1544" height="412" rx="18" class="panel"/>
+  <text x="74" y="583" class="section">Mind-Dev Z7020</text>
+  <rect x="72" y="608" width="1015" height="320" rx="14" fill="#edf7fa" stroke="#a7d1d6" stroke-width="2"/>
+  <text x="96" y="646" class="heading">Processing system · ARM Cortex-A9 core 0 · FreeRTOS</text>
+  <rect x="96" y="672" width="275" height="228" rx="12" class="panel"/>
+  <text x="113" y="708" class="heading">UART receive task</text>
+  <text x="113" y="736" class="small">Priority: idle + 1</text>
+  <text x="113" y="774" class="body"><tspan x="113">Reads serial frames.</tspan><tspan x="113" dy="26">Parses and validates</tspan><tspan x="113" dy="26">sample or RESET commands.</tspan></text>
+
+  <path d="M377 787H415" class="wire"/>
+  <rect x="422" y="745" width="178" height="85" rx="10" fill="#d7eff0"/>
+  <text x="511" y="776" class="pill" text-anchor="middle">Command queue</text>
+  <text x="511" y="803" class="small" text-anchor="middle">8 entries</text>
+  <path d="M607 787H641" class="wire"/>
+  <rect x="648" y="672" width="413" height="228" rx="12" class="panel"/>
+  <text x="666" y="708" class="heading">Protection task</text>
+  <text x="666" y="736" class="small">Priority: idle + 2</text>
+  <text x="666" y="770" class="body"><tspan x="666">Checks sample age and latches faults.</tspan><tspan x="666" dy="25">Manages pack state and virtual discharge.</tspan><tspan x="666" dy="25">Estimates SOC and virtual balancing.</tspan><tspan x="666" dy="25">Returns results and events over UART.</tspan></text>
+
+  <rect x="1217" y="608" width="350" height="320" rx="14" fill="#f4f1ff" stroke="#c0b8ed" stroke-width="2"/>
+  <text x="1238" y="646" class="heading purple">Programmable logic · FPGA</text>
+  <text x="1238" y="689" class="body"><tspan x="1238">Verilog pack and NTC protection</tspan><tspan x="1238" dy="35">• 12-bit NTC ADC quantization</tspan><tspan x="1238" dy="29">• Cell undervoltage / overvoltage</tspan><tspan x="1238" dy="29">• Charge / discharge overcurrent</tspan><tspan x="1238" dy="29">• Overtemperature / sensor fault</tspan><tspan x="1238" dy="29">• Threshold warnings</tspan></text>
+  <path d="M1068 788H1209" class="wire both"/>
+  <text x="1142" y="741" class="pill" text-anchor="middle">AXI GPIO</text>
+  <text x="1142" y="763" class="small" text-anchor="middle">Registers</text>
+  <text x="1142" y="817" class="small" text-anchor="middle">Samples in</text>
+  <text x="1142" y="839" class="small" text-anchor="middle">Flags + ADC out</text>
+
+  <rect x="48" y="986" width="1544" height="126" rx="18" fill="#f7f5ff" stroke="#c0b8ed" stroke-width="2"/>
+  <text x="74" y="1022" class="heading purple">Build and deploy</text>
+  <text x="74" y="1062" class="body">Vivado · Verilog, block design, bitstream</text>
+  <path d="M432 1056H625" class="build"/>
+  <text x="523" y="1044" class="small purple" text-anchor="middle">XSA hardware export</text>
+  <text x="650" y="1062" class="body">Vitis · C firmware + FreeRTOS BSP → ELF</text>
+  <path d="M1004 1056H1192" class="build"/>
+  <text x="1092" y="1044" class="small purple" text-anchor="middle">JTAG from Vitis</text>
+  <text x="1213" y="1062" class="body">Configure FPGA and run ARM ELF</text>
+  <text x="75" y="1090" class="small">Vivado and Vitis 2026.1</text>
+</svg>
