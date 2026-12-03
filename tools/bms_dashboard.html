@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMS Monitor</title>
+<style>
+:root{color-scheme:dark;--bg:#101723;--panel:#192434;--line:#334357;--text:#e9eff8;--muted:#a8b9ce;--accent:#71ded0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:28px}header,form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}h1{margin:0;font-size:30px}h2{font-size:17px;margin:0 0 11px}p,small{color:var(--muted)}form{margin:18px 0}input,button{font:inherit;border:1px solid var(--line);border-radius:7px;padding:9px 12px}input{background:var(--panel);color:var(--text)}button{background:var(--accent);color:var(--bg);font-weight:700;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.value{font-size:22px;font-weight:700;overflow-wrap:anywhere}.fault{color:#ffad96}.chart svg{width:100%;height:auto;display:block}.log{overflow:auto;margin-top:16px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid var(--line)}@media(max-width:700px){main{padding:16px}.grid,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>BMS Monitor</h1><small id="status" role="status">Disconnected</small></header>
+<form id="connect"><label for="token">Relay token</label><input id="token" type="password" autocomplete="off" required><button>Connect</button></form>
+<section class="cards" aria-label="Latest board state">
+<div class="panel"><h2>Pack state</h2><div class="value" id="state">—</div></div>
+<div class="panel"><h2>Faults</h2><div class="value" id="fault">—</div></div>
+<div class="panel"><h2>Virtual discharge</h2><div class="value" id="switch">—</div></div>
+<div class="panel"><h2>Virtual balancing</h2><div class="value" id="balance">—</div></div>
+</section>
+<section id="plots" class="grid" aria-label="Telemetry plots"></section>
+<section class="panel log"><h2>Board state and fault changes</h2><table><thead><tr><th>Relay time</th><th>Sample ID</th><th>State</th><th>Faults</th><th>Raw reply</th></tr></thead><tbody id="events"></tbody></table></section>
+<p>Latest 300 board replies from this relay session. Cells 2 and 3 are fixed bridge inputs. Reply intervals are measured at the relay.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const states = ['Off','Self-test','Run','Fault'];
+const faults = [[1,'Undervoltage'],[2,'Sample timeout'],[4,'Overvoltage'],[8,'Overcurrent'],[16,'Overtemperature'],[32,'NTC sensor fault']];
+const faultLabel = mask => typeof mask !== 'number' ? '—' : mask === 0 ? 'No fault' :
+  [...faults.filter(([bit]) => mask & bit).map(([,label]) => label), ...(mask & ~63 ? ['Unknown fault'] : [])].join(' + ');
+const charts = [
+  ['Cell voltages (V)', [['Cell 1', r=>r.sample.battery_mv/1000],['Cell 2 (fixed)',()=>3.78],['Cell 3 (fixed)',()=>3.77]]],
+  ['Load current (A)', [['Current',r=>r.sample.current_ma/1000]]],
+  ['Requested NTC voltage (V)', [['Raw NTC',r=>r.sample.ntc_uv/1e6]]],
+  ['FPGA ADC count', [['ADC',r=>r.reply.adc_count]]],
+  ['Estimated state of charge (%)', [['State of charge',r=>r.reply.soc_permille/10]]],
+  ['Time between board replies (s)', [['Relay interval',(_r,i,rows)=>i ? rows[i].seconds-rows[i-1].seconds : NaN]]]
+];
+const palette = ['#71ded0','#ffb975','#bca5ff'];
+function plot(title, series, rows) {
+  const traces = series.map(([label, read], index)=>({
+    label, color:palette[index],
+    points:rows.map((r,i)=>[r.seconds,read(r,i,rows)]).filter(([,v])=>Number.isFinite(v))
+  }));
+  const points = traces.flatMap(t=>t.points);
+  if (!points.length) return '<article class="panel chart"><h2>'+title+'</h2><p>Waiting for data</p></article>';
+  const values=points.map(p=>p[1]);
+  const lo=Math.min(...values), hi=Math.max(...values);
+  const pad=(hi-lo || Math.max(0.05,Math.abs(hi)*0.08))*0.12;
+  const top=hi+pad, bottom=lo-pad;
+  const start=rows[0].seconds, finish=rows.at(-1).seconds;
+  const x=t=>49+435*(t-start)/(finish-start||1);
+  const y=v=>12+103*(top-v)/(top-bottom);
+  const draw=traces.map(t=>{
+    const coords=t.points.map(([a,b])=>[x(a),y(b)]);
+    return '<polyline points="'+coords.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+t.color+'" stroke-width="2"/>'+
+      coords.slice(-1).map(([a,b])=>'<circle cx="'+a+'" cy="'+b+'" r="3" fill="'+t.color+'"/>').join('');
+  }).join('');
+  const axis='<path d="M49 12V115H485" fill="none" stroke="#60758c"/><g fill="#a8b9ce" font-size="10">'+
+    '<text x="1" y="17">'+top.toFixed(2)+'</text><text x="1" y="115">'+bottom.toFixed(2)+'</text>'+
+    '<text x="49" y="135">'+start.toFixed(1)+' s</text><text x="485" y="135" text-anchor="end">'+finish.toFixed(1)+' s</text></g>';
+  return '<article class="panel chart"><h2>'+title+'</h2><svg viewBox="0 0 500 143" role="img" aria-label="'+title+'">'+axis+draw+'</svg><small>'+
+    traces.map(t=>'<span style="color:'+t.color+'">'+t.label+(t.points.length ? ' '+t.points.at(-1)[1].toFixed(2) : '')+'</span>').join(' · ')+'</small></article>';
+}
+function render(rows, now) {
+  $('plots').innerHTML=charts.map(([title,series])=>plot(title,series,rows)).join('');
+  const sample=rows.at(-1);
+  const reply=sample?.reply ?? {};
+  $('state').textContent=states[reply.pack_state] ?? '—';
+  $('fault').textContent=faultLabel(reply.fault_mask);
+  $('fault').classList.toggle('fault',Boolean(reply.fault_mask));
+  $('switch').textContent=reply.discharge_enable===1?'Enabled':reply.discharge_enable===0?'Disabled':'—';
+  $('balance').textContent=typeof reply.balance_mask !== 'number' ? '—' :
+    [1,2,3].filter(i=>reply.balance_mask & (1<<(i-1))).map(i=>'Cell '+i).join(', ') || 'None';
+  $('status').textContent=sample ? 'Last board reply '+Math.max(0,now-sample.received_at).toFixed(1)+' s ago' : 'Connected · waiting for board replies';
+  $('events').replaceChildren(...rows.filter((r,i)=>!i||r.reply.fault_mask!==rows[i-1].reply.fault_mask||r.reply.pack_state!==rows[i-1].reply.pack_state).slice(-20).reverse().map(r=>{
+    const tr=document.createElement('tr');
+    for(const value of [r.seconds.toFixed(2)+' s',r.sample.id,states[r.reply.pack_state]??'—',faultLabel(r.reply.fault_mask),r.reply.board_reply]){
+      const td=document.createElement('td'); td.textContent=value; tr.append(td);
+    }
+    return tr;
+  }));
+}
+let generation=0;
+$('connect').addEventListener('submit', async event=>{
+  event.preventDefault();
+  const token=$('token').value.trim();
+  const current=++generation;
+  while(current===generation){
+    try{
+      const response=await fetch('/telemetry',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(4000)});
+      if(current!==generation)return;
+      if(response.status===401){$('status').textContent='Token rejected. Check Terminal 1.';return;}
+      if(!response.ok)throw new Error('Relay unavailable');
+      const data=await response.json();
+      if(current!==generation)return;
+      render(data.samples,data.now);
+    }catch{
+      if(current!==generation)return;
+      $('status').textContent='Relay unavailable · retrying';
+    }
+    await new Promise(resolve=>setTimeout(resolve,1000));
+  }
+});
+render([],0);
+</script>
