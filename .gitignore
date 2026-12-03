@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+*.log
+*.jou
+*.dmp
+.Xil/
+build/
+slprj/
+*.slxc
+vivado*_workspace*/
+vitis*_workspace*/
