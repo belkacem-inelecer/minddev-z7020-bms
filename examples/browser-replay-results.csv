@@ -1,0 +1,10 @@
+event,sequence,fault_mask,discharge_closed
+RESULT,0,0,1
+RESULT,1,0,1
+RESULT,2,0,1
+RESULT,3,0,1
+RESULT,4,1,0
+RESULT,5,1,0
+RESULT,6,1,0
+RESULT,7,1,0
+TIMEOUT,7,3,0
