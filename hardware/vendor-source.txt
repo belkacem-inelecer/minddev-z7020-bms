@@ -1,0 +1,1 @@
+https://raw.githubusercontent.com/minstru/Mind-Dev-Z7020/14d25b249609aba318ee7f57ee2067b1e9ad0e64/TutorialsCode/Mind-Z7020_Vitis_Example/system_wrapper.xsa
