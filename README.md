@@ -1,5 +1,12 @@
 # Sensor-free BMS bench project on the Mind-Dev-Z7020
 
+## System architecture
+
+![System architecture and workflow for the Simulink BMS bench, Windows relay, FreeRTOS tasks, and Zynq FPGA](docs/system-architecture.svg)
+
+The diagram follows each simulated sample from MATLAB Online through the Windows relay and PS UART to FreeRTOS and the FPGA. It also shows the return telemetry path and the Vivado-to-Vitis JTAG deployment flow.
+
+
 This project uses a Mind-Dev-Z7020 to develop a battery management system (BMS) with simulated cell measurements. The first milestone is a FreeRTOS task that sends a numbered message once per second. An increasing counter confirms that FreeRTOS is scheduling the task and the PC is receiving its output.
 
 **Verified on hardware:** Vivado and Vitis 2026.1 on Windows, a JTAG load into RAM, and consecutive heartbeat messages in Vitis Serial Monitor on COM8 at 115200 baud. The second milestone adds simulated-input protection firmware, MATLAB scripts, and a Windows replay script. Its verification status is recorded below.
